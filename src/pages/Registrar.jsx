@@ -3,85 +3,84 @@ import { useNavigate } from "react-router-dom";
 import { API_BASE_URL } from "../config/apiConfig";
 
 function Registrar() {
-
   const navigate = useNavigate();
 
   const [form, setForm] = useState({
     username: "",
     password: "",
-    rol: "USER"
+    rol: "USER",
   });
 
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
+  const handleChange = ({ target }) => {
+    const { name, value } = target;
 
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
-
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
 
   const registrar = async (e) => {
-
     e.preventDefault();
 
     setMensaje("");
     setError("");
 
+    if (!form.username.trim() || !form.password.trim()) {
+      setError("Todos los campos son obligatorios.");
+      return;
+    }
+
+    if (form.password.length < 6) {
+      setError("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+
+    setLoading(true);
+
     try {
-
       const response = await fetch(`${API_BASE_URL}/auth/registrar`, {
-
         method: "POST",
-
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
         },
-
-        body: JSON.stringify(form)
-
+        body: JSON.stringify(form),
       });
 
       const data = await response.json();
 
-      if (response.status === 201) {
-
-        setMensaje("Usuario registrado correctamente");
-
-        setTimeout(() => {
-          navigate("/login");
-        }, 2000);
-
-      } else {
-
-        setError(data.message);
-
+      if (!response.ok) {
+        throw new Error(data.message || "No fue posible registrar el usuario.");
       }
 
-    } catch {
+      setMensaje("Usuario registrado correctamente.");
 
-      setError("No fue posible conectar con el servidor.");
-
+      setTimeout(() => {
+        navigate("/login");
+      }, 1800);
+    } catch (err) {
+      setError(err.message || "No fue posible conectar con el servidor.");
+    } finally {
+      setLoading(false);
     }
-
   };
 
   return (
-
     <div className="register-container">
-
       <form className="register-form" onSubmit={registrar}>
-
         <h2>Registro</h2>
 
         <input
+          type="text"
           name="username"
           placeholder="Usuario"
           value={form.username}
           onChange={handleChange}
+          required
         />
 
         <input
@@ -90,6 +89,7 @@ function Registrar() {
           placeholder="Contraseña"
           value={form.password}
           onChange={handleChange}
+          required
         />
 
         <select
@@ -101,20 +101,15 @@ function Registrar() {
           <option value="ADMIN">ADMIN</option>
         </select>
 
-        <button>
-          Registrarse
+        <button type="submit" disabled={loading}>
+          {loading ? "Registrando..." : "Registrarse"}
         </button>
 
         {mensaje && <p className="success">{mensaje}</p>}
-
         {error && <p className="error">{error}</p>}
-
       </form>
-
     </div>
-
   );
-
 }
 
 export default Registrar;
